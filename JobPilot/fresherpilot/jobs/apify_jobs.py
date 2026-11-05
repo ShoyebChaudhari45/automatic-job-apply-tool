@@ -339,8 +339,8 @@ def _run_actor_now(name: str, actor_id: str, run_input: dict[str, Any], max_char
     try:
         run = client.actor(actor_id).call(
             run_input=run_input,
-            run_timeout=ACTOR_TIMEOUT,
-            wait_duration=ACTOR_TIMEOUT,
+            timeout_secs=ACTOR_TIMEOUT,   # apify-client 1.x name (2.x calls it run_timeout)
+            wait_secs=ACTOR_TIMEOUT,      # apify-client 1.x name (2.x calls it wait_duration)
             max_total_charge_usd=max_charge,  # safety cap per run
             logger=None,
         )
