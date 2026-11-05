@@ -1,0 +1,42 @@
+name: read
+# Runs fresherpilot-reader/reader.py on GitHub's machines (reads LinkedIn/Indeed while the laptop app is off).
+# It needs a FresherPilot cloud server and two repo secrets: FP_CLOUD_URL and FP_CLOUD_SECRET.
+# Manual only for now. Once the secrets are set, uncomment "schedule" to run it automatically.
+on:
+  # schedule:
+  #   - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Read even if the laptop app is online (testing)"
+        default: "0"
+concurrency:
+  group: read
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350   # the reader loops ~340 min; GitHub allows 360
+    defaults:
+      run:
+        working-directory: fresherpilot-reader
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [li0, li1, indeed]   # 3 machines at once: half the LinkedIn searches each, and Indeed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: fresherpilot-reader/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python reader.py
+        env:
+          FP_CLOUD_URL: ${{ secrets.FP_CLOUD_URL }}
+          FP_CLOUD_SECRET: ${{ secrets.FP_CLOUD_SECRET }}
+          FP_FORCE: ${{ github.event.inputs.force || '0' }}
+          FP_SHARD: ${{ matrix.shard }}
