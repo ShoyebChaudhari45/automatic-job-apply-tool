@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import faulthandler
+import logging
 import os
 import threading
 import time
@@ -877,6 +878,12 @@ def autoapply_decide(body: dict) -> dict:
         return autoapply.decide(body)
     except llm_filter.DailyLimitReached as exc:
         return {"action": "needs_user", "key": "", "reason": f"AI quota used up for today: {exc}"}
+    except Exception as exc:  # AI timeout / provider / network error: pause the run, never 500 (which marks the job failed)
+        logging.getLogger("uvicorn.error").warning("autoapply decide failed: %r", exc)
+        return {"action": "needs_user", "key": "",
+                "reason": (f"The AI call failed ({type(exc).__name__}). Your free Groq quota for today is likely used up "
+                           "and the backup (NVIDIA) timed out. Wait for the daily reset, or add another free Groq key in "
+                           "Settings (comma-separated), then click Continue.")}
 
 
 class AutoApplyEvent(BaseModel):
